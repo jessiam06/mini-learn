@@ -63,20 +63,46 @@ class LinearRegressor():
 
         
         
-    def __grad_mse(self,w):
+    def __grad_mse(self,w,X,y):
         """
         Gradient for Mean Squared Error Loss
+
+        Parameters
+        ----------
+        X: nd array, shape(n,d)
+            matrix of inputs. n - number of examples. d - number of features
+        y: nd array, shape(n,1)
+            output vector
+
+        Returns
+        ------
+        MSE: nd array, shape((d+1),1)
+             vector of weights gradients
+        
         """
-        return (2 / self.n) * ( self.X.T @ ( ( self.X @ w )  - self.y) )
+        n = X.shape[0]
+        return (2 / n) * ( X.T @ ( ( X @ w )  - y) )
 
 
-    def __grad_ridge(self,w):
+    def __grad_ridge(self,w,X,y):
         """
         Gradient for L2 Ridge Loss
+
+        Parameters
+        ----------
+        X: nd array, shape(n,d)
+            matrix of inputs. n - number of examples. d - number of features
+        y: nd array, shape(n,1)
+            output vector
+
+        Returns
+        ------
+        ridge_gradient: nd array, shape((d+1),1)
+                vector of weights gradients
         """
         mask = np.ones_like(w)
         mask[-1] = 0
-        return self.__grad_mse(w) + 2 * self.lmbda * mask *  w
+        return self.__grad_mse(w,X,y) + 2 * self.lmbda * mask *  w
         
     def _analytic_solve(self,X,y):
         """
@@ -146,7 +172,7 @@ class LinearRegressor():
 
         # update via gradient descent
         for _ in range(self.iterations):
-            self.w_hat_  = self.w_hat_ - self.alpha * grad(self.w_hat_)
+            self.w_hat_  = self.w_hat_ - self.alpha * grad(self.w_hat_,X,y)
 
         return self.w_hat_
         
