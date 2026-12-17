@@ -463,7 +463,7 @@ class LogisticRegressor():
         
         """
         y_pred = self.predict(X)
-        C = metrics.confusion_matrix(y_true,y_pred)
+        C = metrics.confusion_matrix(y_true,y_pred,self.num_classes)
         return metrics.accuracy(C)
 
 class DecisionTreeNode():
@@ -769,7 +769,7 @@ class DecisionTree():
         
         """
         y_pred = self.predict(X)
-        C = metrics.confusion_matrix(y_true,y_pred)
+        C = metrics.confusion_matrix(y_true,y_pred,self.num_classes)
         return metrics.accuracy(C)
     
 class KMeans():
