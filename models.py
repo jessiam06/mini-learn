@@ -375,11 +375,15 @@ class LogisticRegressor():
         y: nd array, shape(n,k)
                    one hot encoding of class. y_i = 1 if x is in class i, 0 otherwise. k - number of classes
         """
+        y = y.reshape(-1,1)
         y = (y == np.arange(self.num_classes)).astype(int)
 
         # shapes
         n = X.shape[0]
         d = X.shape[1]
+
+        if self.num_classes < len(np.bincount(y.flatten())):
+            raise ValueError(f"Data has more classes than model can support. Trying to fit data with {len(np.bincount(y.flatten()))} classes to a tree with {self.num_classes} classes ")
 
         
         # randomly initialise weights
@@ -399,7 +403,7 @@ class LogisticRegressor():
                     loss = self._cel_grad(P,y,X)
                 case "ridge":
                     mask = np.ones_like(self.weights_)
-                    mask[-1] = 0
+                    mask[:,-1] = 0
                     loss = self._cel_grad(P,y,X) + 2 * self.lmbda * mask *  self.weights_
                 case _:
                     raise ValueError(f"unregocnized regulariser '{self.regulariser}'. Use 'none' or 'ridge'.")
