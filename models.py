@@ -1125,7 +1125,7 @@ class GaussianMixture():
         silhouette: np.float
                     silhouette score of the model
         """
-        y_pred = self.predict(X)
+        y_pred = self.predict(X).argmax(axis = 1)
         return metrics.silhouette(X,y_pred,self.k)
     
 class DBSCAN():

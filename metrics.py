@@ -179,7 +179,7 @@ def silhouette(X,y_pred,k):
 
     mean_cluster_distances = []
     for i in range(k):
-        mask = y_pred == i
+        mask = y_pred.flatten() == i
         mean_cluster_distances.append(np.mean(pairwise_distances[:,mask],axis=1))
 
     mean_cluster_distances = np.stack(mean_cluster_distances,axis=1)
