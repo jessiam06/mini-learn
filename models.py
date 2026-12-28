@@ -652,7 +652,7 @@ class DecisionTree():
             
             information_gain = parent_entropy - weighted_child_entropy
             
-            if information_gain >= best_information_gain:
+            if information_gain > best_information_gain:
                 best_information_gain = information_gain
                 best_feature = col_index
                 best_threshold = threshold
@@ -696,6 +696,9 @@ class DecisionTree():
               returns itself, allowing chaining. e.g model.fit(X,y).predict(X_test)
         
         """
+        Y = Y.astype(int)
+        if self.num_classes < len(np.bincount(Y.flatten())):
+            raise ValueError(f"Data has more classes than model can support. Trying to fit data with {len(np.bincount(Y.flatten()))} classes to a tree with {self.num_classes} classes ")
         self.root_ = self._build_tree(X,Y,depth=0)
         return self
     
