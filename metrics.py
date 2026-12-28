@@ -176,10 +176,10 @@ def silhouette(X,y_pred,k):
     
     """
     pairwise_distances = np.linalg.norm(X[:, np.newaxis, :] - X[np.newaxis,:,:], axis =2)
-
+    y_pred = y_pred.flatten()
     mean_cluster_distances = []
     for i in range(k):
-        mask = y_pred.flatten() == i
+        mask = y_pred == i
         mean_cluster_distances.append(np.mean(pairwise_distances[:,mask],axis=1))
 
     mean_cluster_distances = np.stack(mean_cluster_distances,axis=1)
@@ -188,7 +188,11 @@ def silhouette(X,y_pred,k):
     for i in range(X.shape[0]):
         distances = mean_cluster_distances[i]
 
-        a =distances[y_pred[i]]
+        cluster_size = sum(y_pred == y_pred[i])
+        if cluster_size == 1:
+            silhouette_scores.append(0)
+            continue
+        a = (distances[y_pred[i]] *cluster_size) / (cluster_size -1 )
 
         distances[y_pred[i]] = np.inf
 
