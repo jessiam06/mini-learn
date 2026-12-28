@@ -1166,51 +1166,6 @@ class DBSCAN():
             setattr(self,key,value)
         return self
 
-    def _make_clusters(self, point_index, X, visited, current_cluster):
-        """
-        recursively creates clusters, using flood fill dfs
-
-        Parameters
-        ---------
-        point_index: int
-                      the index of the point in question in the given data
-        X: ndarray, shape(n,d)
-           input data points, n - number of examples, d - number of features 
-
-        visited: ndarray, shape(n,)
-                 a vector the value at index i is the cluster label for datapoint i. -1 if unseen, 0 if an outlier, 1-k for cluster labels
-
-        current_cluster: int
-                          the label of the current cluster, to be assigned to all other points in the e-neighbourhood
-
-        Returns
-        -------
-        visited: ndarray, shape(n,)
-                 updated array, labelling the points with the cluster they belong to
-
-        
-        """
-        if visited[point_index] != -1:
-            return visited
-        
-        # find the e-neighborhood
-        mask = np.linalg.norm(X - X[point_index],axis=1) <= self.epsilon
-
-        true_count = np.sum(mask)
-
-        if true_count >= self.min_pts:
-            visited[point_index] = current_cluster
-
-            neighbour_indices  = np.where(mask)[0]
-            
-            for neighbour_index in neighbour_indices:
-                visited = self._make_clusters(neighbour_index,X,visited,current_cluster)
-
-        else:
-            visited[point_index] = 0 
-            return visited
-
-        return visited
 
     def fit (self,X):
         """
@@ -1226,20 +1181,52 @@ class DBSCAN():
         self: DBSCAN
               Inline with the rest of the library. Chaining fit and predict is not possible with this model, as no predict method.
         """
-        # -1 if unvisited, 0 for outliers, 1-k for the cluster labels
-        visited = np.full(X.shape[0],-1)
+        n = X.shape[0]
+        visited = np.full(n, False)
+        cluster_labels = np.full(n, -1)
+        current_cluster = 0
 
-        current_cluster = 0 
-        for row_index in range(X.shape[0]):
-            if visited[row_index] != -1:
-                # point already visited
+        for i in range(n):
+            if visited[i]:
                 continue
+            visited[i] = True
 
-            visited = self._make_clusters(row_index,X,visited,current_cluster)
-            if visited[row_index] == current_cluster:
-                current_cluster += 1 
+            # find i's e-neighbours
+            mask = np.linalg.norm(X - X[i],axis=1) <= self.epsilon
+            true_count = np.sum(mask)
 
-        self.labels_ = visited
+            if true_count < self.min_pts:
+                # not a core point
+                continue
+            else:
+                cluster_labels[i] = current_cluster
+                to_visit = [i]
+
+            while to_visit:
+                point = to_visit.pop()
+
+                # find point's e-neighbours
+                mask = np.linalg.norm(X - X[point],axis=1) <= self.epsilon
+                true_count = np.sum(mask)
+                if true_count < self.min_pts:
+                    # edge point
+                    continue
+
+
+
+                neighbour_indices  = np.where(mask)[0]
+
+                for neighbour_index in neighbour_indices:
+                    if cluster_labels[neighbour_index] == -1:
+                        cluster_labels[neighbour_index] = current_cluster
+
+                    if not visited[neighbour_index]:
+                        to_visit.append(neighbour_index)
+                        visited[neighbour_index] = True
+
+            current_cluster += 1
+
+        self.labels_ = cluster_labels
         return self
 
 
