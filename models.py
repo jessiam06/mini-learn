@@ -376,14 +376,16 @@ class LogisticRegressor():
                    one hot encoding of class. y_i = 1 if x is in class i, 0 otherwise. k - number of classes
         """
         y = y.reshape(-1,1)
+        if self.num_classes < len(np.bincount(y.flatten())):
+            raise ValueError(f"Data has more classes than model can support. Trying to fit data with {len(np.bincount(y.flatten()))} classes to a tree with {self.num_classes} classes ")
+
         y = (y == np.arange(self.num_classes)).astype(int)
 
         # shapes
         n = X.shape[0]
         d = X.shape[1]
 
-        if self.num_classes < len(np.bincount(y.flatten())):
-            raise ValueError(f"Data has more classes than model can support. Trying to fit data with {len(np.bincount(y.flatten()))} classes to a tree with {self.num_classes} classes ")
+        
 
         
         # randomly initialise weights
