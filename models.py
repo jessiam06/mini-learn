@@ -652,7 +652,7 @@ class DecisionTree():
             
             information_gain = parent_entropy - weighted_child_entropy
             
-            if information_gain >= best_information_gain:
+            if information_gain > best_information_gain:
                 best_information_gain = information_gain
                 best_feature = col_index
                 best_threshold = threshold
@@ -696,6 +696,7 @@ class DecisionTree():
               returns itself, allowing chaining. e.g model.fit(X,y).predict(X_test)
         
         """
+        Y = Y.astype(int)
         self.root_ = self._build_tree(X,Y,depth=0)
         return self
     
