@@ -129,7 +129,9 @@ class LinearRegressor():
             case "none":
                 self.w_hat_ = np.linalg.solve( X.T @ X, X.T @ y )
             case "ridge":
-                self.w_hat_ = np.linalg.solve(X.T @ X + n * self.lmbda * np.eye(d),X.T @ y)
+                ident = np.eye(d)
+                ident[:,-1] = 0 # leaves the bias term unchanged
+                self.w_hat_ = np.linalg.solve(X.T @ X + n * self.lmbda * ident,X.T @ y)
             case _:
                 raise ValueError(f"Unknown regulariser '{self.regulariser}'. Choose 'none' or 'ridge'.")
         
@@ -156,6 +158,7 @@ class LinearRegressor():
         # shapes
         n = X.shape[0]
         d = X.shape[1]
+
 
         
         # gradient wrt weights of MSE loss. w is nd array, shape((d+1),1)
@@ -200,6 +203,8 @@ class LinearRegressor():
         # shapes
         n = X.shape[0]
         d = X.shape[1]
+
+        y = y.reshape(-1,1)
 
         match self.mode:
             case "analytic":
@@ -376,8 +381,9 @@ class LogisticRegressor():
                    one hot encoding of class. y_i = 1 if x is in class i, 0 otherwise. k - number of classes
         """
         y = y.reshape(-1,1)
+        y = y.astype(int)
         if self.num_classes < len(np.bincount(y.flatten())):
-            raise ValueError(f"Data has more classes than model can support. Trying to fit data with {len(np.bincount(y.flatten()))} classes to a tree with {self.num_classes} classes ")
+            raise ValueError(f"Data has more classes than model can support. Trying to fit data with {len(np.bincount(y.flatten()))} classes to a regressor with {self.num_classes} classes ")
 
         y = (y == np.arange(self.num_classes)).astype(int)
 
