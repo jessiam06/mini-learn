@@ -697,7 +697,7 @@ class DecisionTree():
         
         """
         Y = Y.astype(int)
-        if self.num_classes < len(np.unique(Y.flatten())):
+        if self.num_classes < len(np.bincount(Y.flatten())):
             raise Exception(f"Data has more classes than model can support. Trying to fit data with {len(np.unique(Y.flatten()))} classes to a tree with {self.num_classes} classes ")
         self.root_ = self._build_tree(X,Y,depth=0)
         return self
