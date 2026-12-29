@@ -96,22 +96,22 @@ class Preprocessor:
         temp_X = temp_X.drop(columns= self.redundant_cols_)
 
         # fill missing values
-        for col_name, col_data in temp_X.items():
-            # check for numeric
-            if self.is_numeric(col_data):
-                # numeric, fill blanks with medians
-                if col_name in self.medians_:
-                    # blanks exist
-                    temp_X[col_name].fillna(self.medians_[col_name])
+        for col_name in self.medians_.keys():
+            # numeric column, so fill in with median
+            temp_X[col_name] = temp_X[col_name].fillna(self.medians_[col_name])
 
-            else:
-                # text field
-                if col_name in self.modes_:
-                    temp_X[col_name].fillna(self.modes_[col_name])
+        for col_name in self.modes_.keys():
+            # text field
+            temp_X[col_name] = temp_X[col_name].fillna(self.modes_[col_name])
 
         # encode
         # scale
 
+        return temp_X
+
     def fit_transform(self,X):
         pass
 
+train = pd.DataFrame({"age": [20, 30, None, 70], "colour": ["red", "blue", "red", "blue"]})
+test = pd.DataFrame({"age": [None], "colour": [None]})
+print(Preprocessor().fit(train).transform(test))
