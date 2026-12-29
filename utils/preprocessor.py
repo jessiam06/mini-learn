@@ -7,7 +7,7 @@ class Preprocessor:
         self.modes_          = None
         self.standard_devs_  = None
         self.text_classes_   = None
-        self.duplicate_cols_ = None
+        self.redundant_cols_ = None
 
     def is_numeric(self, col: pd.Series):
         return pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col)
@@ -18,13 +18,20 @@ class Preprocessor:
         self.modes_ = {}
         self.standard_devs_ = {}
         self.text_classes_ = {}
-        self.duplicate_cols_ = []
+        self.redundant_cols_ = []
 
         # create temporary data set for calculations
         temp_X = X.copy()
 
         # 1. Imputing.
         for col_name, col_data in temp_X.items():
+            # check for every row empty
+            if col_data.nunique() == 0:
+                # every value is None, NaN etc.
+                self.redundant_cols_.append(col_name)
+                continue
+
+                 
             # check if column is numeric
             if self.is_numeric(col_data):
                 # compute medians. 
@@ -50,8 +57,13 @@ class Preprocessor:
                 # fill missing values with modal value
                 temp_X[col_name] = temp_X[col_name].fillna(mode)
 
-        # 2. Duplicate Check
-        self.duplicate_cols_ = temp_X.columns[temp_X.T.duplicated()].to_list()
+        # 2. redundancy check. check if every value is the same. check for duplicate columns
+        if len(temp_X[col_name].unique()) == 1:
+            # every value is the same
+            self.redundant_cols_.append(col_name)
+
+        # duplicate columns check 
+        self.redundant_cols_.extend(temp_X.columns[temp_X.T.duplicated()].to_list())
         
         return self
 
