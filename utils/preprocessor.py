@@ -84,12 +84,33 @@ class Preprocessor:
         
         return self
 
-    def transform(self,X):
-        # 1. impute. fill in missing values using stored mean/median/mode
-        # 2. Encode. One-hot encode text classes
-        # 3. scale. Standardise via Z-score
-        # 4. check which columns where duplicates in training, drop the corresponding ones
-        pass
+    def transform(self,X : pd.DataFrame):
+        # check data has been fitted
+        if self.means_ is None:
+            raise RuntimeError("Model has not yet been fitted. Call fit() first")
+
+        # take a copy of the data
+        temp_X = X.copy()
+
+        # drop redundant columns
+        temp_X = temp_X.drop(columns= self.redundant_cols_)
+
+        # fill missing values
+        for col_name, col_data in temp_X.items():
+            # check for numeric
+            if self.is_numeric(col_data):
+                # numeric, fill blanks with medians
+                if col_name in self.medians_:
+                    # blanks exist
+                    temp_X[col_name].fillna(self.medians_[col_name])
+
+            else:
+                # text field
+                if col_name in self.modes_:
+                    temp_X[col_name].fillna(self.modes_[col_name])
+
+        # encode
+        # scale
 
     def fit_transform(self,X):
         pass
