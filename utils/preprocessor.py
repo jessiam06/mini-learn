@@ -9,8 +9,10 @@ class Preprocessor:
         self.text_classes_   = None
         self.duplicate_cols_ = None
 
+    def is_numeric(self, col: pd.Series):
+        return True if pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col) else False
 
-    def fit(self,X : pd.DataFrame) -> pd.DataFrame:
+    def fit(self,X : pd.DataFrame) -> "Preprocessor":
         self.means_ = {}
         self.medians_ = {}
         self.modes_ = {}
@@ -18,23 +20,40 @@ class Preprocessor:
         self.text_classes_ = {}
         self.duplicate_cols_ = []
 
-        # 1. For Imputing -  calculate medians and modes.
-        for col_name, col_data in X.items():
+        # create temporary data set for calculations
+        temp_X = X.copy()
+
+        # 1. Imputing.
+        for col_name, col_data in temp_X.items():
             # check if column is numeric
-            if pd.api.types.is_integer_dtype(col_data) or pd.api.types.is_float_dtype(col_data):
-                # compute medians and modes
-                self.medians_[col_name] = col_data.median()
-                self.modes_[col_name] = col_data.mode()
+            if self.is_numeric(col_data):
+                # compute medians. 
+                median = col_data.median()
+                self.medians_[col_name] = median
+
+                # fill missing values with medians
+                temp_X[col_name].fillna(median)
+
+                # find means and standard deviations
+                mean = col_data.mean()
+                standard_devs  = col_data.std()
+
+                self.means_[col_name] = mean
+                self.standard_devs_[col_name] = standard_devs
+
             else:
-                # text class
-                self.text_classes_[col_name] = pd.unique(col_data)
+                # text class, find modal value
+                mode = col_data.dropna().mode()[0] # .mode() will return a Series if there are ties. Take the first value. .dropna will remove any missing values
+                self.modes_[col_name] = mode 
+                self.text_classes_[col_name] = col_data.dropna().unique()
 
-        # 2. For Encoding -  identify text classes and store
-        # 3. For Scaling -  calculate means and standard deviations. To find means, we need to make a temporary, filled in table (skip text classes)
-        # 4. For duplicates - record columns that are the same in EVERY row
+                # fill missing values with modal value
+                temp_X[col_name].fillna(mode)
 
+        # 2. Duplicate Check
+        self.duplicate_cols_ = temp_X.T.duplicated().to_list()
         
-        return X
+        return self
 
     def transform(self,X):
         # 1. impute. fill in missing values using stored mean/median/mode
@@ -45,4 +64,18 @@ class Preprocessor:
 
     def fit_transform(self,X):
         pass
-        
+
+
+df = pd.DataFrame({
+    'A': [1, 2, 3],
+    'B': [4, 5, 6],
+    'C': [1, 2, 3]  # Same values as 'A'
+})
+
+df.T.duplicated()
+# A    False
+# B    False
+# C     True
+
+duplicates = df.columns[df.T.duplicated()]
+print(duplicates.to_list())
