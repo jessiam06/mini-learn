@@ -10,7 +10,7 @@ class Preprocessor:
         self.duplicate_cols_ = None
 
     def is_numeric(self, col: pd.Series):
-        return True if pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col) else False
+        return pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col)
 
     def fit(self,X : pd.DataFrame) -> "Preprocessor":
         self.means_ = {}
@@ -32,11 +32,11 @@ class Preprocessor:
                 self.medians_[col_name] = median
 
                 # fill missing values with medians
-                temp_X[col_name].fillna(median)
+                temp_X[col_name] = temp_X[col_name].fillna(median)
 
                 # find means and standard deviations
-                mean = col_data.mean()
-                standard_devs  = col_data.std()
+                mean = temp_X[col_name].mean()
+                standard_devs  = temp_X[col_name].std()
 
                 self.means_[col_name] = mean
                 self.standard_devs_[col_name] = standard_devs
@@ -48,10 +48,10 @@ class Preprocessor:
                 self.text_classes_[col_name] = col_data.dropna().unique()
 
                 # fill missing values with modal value
-                temp_X[col_name].fillna(mode)
+                temp_X[col_name] = temp_X[col_name].fillna(mode)
 
         # 2. Duplicate Check
-        self.duplicate_cols_ = temp_X.T.duplicated().to_list()
+        self.duplicate_cols_ = temp_X.columns[temp_X.T.duplicated()].to_list()
         
         return self
 
@@ -65,17 +65,3 @@ class Preprocessor:
     def fit_transform(self,X):
         pass
 
-
-df = pd.DataFrame({
-    'A': [1, 2, 3],
-    'B': [4, 5, 6],
-    'C': [1, 2, 3]  # Same values as 'A'
-})
-
-df.T.duplicated()
-# A    False
-# B    False
-# C     True
-
-duplicates = df.columns[df.T.duplicated()]
-print(duplicates.to_list())
