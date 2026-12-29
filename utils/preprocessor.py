@@ -12,6 +12,7 @@ class Preprocessor:
     def is_numeric(self, col: pd.Series):
         return pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col)
 
+
     def fit(self,X : pd.DataFrame) -> "Preprocessor":
         self.means_ = {}
         self.medians_ = {}
@@ -57,13 +58,29 @@ class Preprocessor:
                 # fill missing values with modal value
                 temp_X[col_name] = temp_X[col_name].fillna(mode)
 
-        # 2. redundancy check. check if every value is the same. check for duplicate columns
-        if len(temp_X[col_name].unique()) == 1:
-            # every value is the same
-            self.redundant_cols_.append(col_name)
+            # 2. redundancy check. check if every value is the same. check for duplicate columns
+            if len(temp_X[col_name].unique()) == 1:
+                # every value is the same
+
+                if col_name not in self.redundant_cols_:
+                    # check if we've already recorded this column in another check
+                    self.redundant_cols_.append(col_name)
 
         # duplicate columns check 
-        self.redundant_cols_.extend(temp_X.columns[temp_X.T.duplicated()].to_list())
+        duplicates = temp_X.columns[temp_X.T.duplicated()].to_list()
+
+        for duplicate in duplicates:
+            if duplicate not in self.redundant_cols_:
+                # check if we've already recoreded this comlumn in another check
+                self.redundant_cols_.append(duplicate)
+
+
+        # clean redundant data from existing stats
+        learned = [self.means_, self.medians_, self.modes_, self.standard_devs_, self.text_classes_]
+
+        for stats in learned:
+            for col_name in self.redundant_cols_:
+                stats.pop(col_name, None)
         
         return self
 
