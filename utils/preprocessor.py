@@ -1,5 +1,6 @@
 import pandas as pd
 import warnings
+import numpy as np
 
 class Preprocessor:
     def __init__(self):
@@ -9,6 +10,8 @@ class Preprocessor:
         self.standard_devs_  = None
         self.text_classes_   = None
         self.redundant_cols_ = None
+
+        self.all_columns_     = None
 
     def is_numeric(self, col: pd.Series):
         return pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col)
@@ -21,6 +24,7 @@ class Preprocessor:
         self.standard_devs_ = {}
         self.text_classes_ = {}
         self.redundant_cols_ = []
+        self.all_columns_ = []
 
         # create temporary data set for calculations
         temp_X = X.copy()
@@ -82,10 +86,12 @@ class Preprocessor:
         for stats in learned:
             for col_name in self.redundant_cols_:
                 stats.pop(col_name, None)
+
+        self.all_columns_ = temp_X.columns.to_list()
         
         return self
 
-    def transform(self,X : pd.DataFrame):
+    def transform(self,X : pd.DataFrame) -> np.ndarray:
         # check data has been fitted
         if self.means_ is None:
             raise RuntimeError("Model has not yet been fitted. Call fit() first")
@@ -125,7 +131,7 @@ class Preprocessor:
         for feature, mean in self.means_.items():
             temp_X[feature] = (temp_X[feature] - mean) / self.standard_devs_[feature]
 
-        return temp_X
+        return temp_X.to_numpy(dtype=float)
 
-    def fit_transform(self,X):
-        pass
+    def fit_transform(self,X :pd.DataFrame) -> np.ndarray:
+        return self.fit(X).transform(X)
