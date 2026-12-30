@@ -105,6 +105,12 @@ class Preprocessor:
             temp_X[col_name] = temp_X[col_name].fillna(self.modes_[col_name])
 
         # encode
+        for category, labels in self.text_classes_.items():
+            for label in labels:
+                temp_X[label] = temp_X[category] == label
+                temp_X[label] = temp_X[label].astype(int)
+            temp_X = temp_X.drop(columns=category)
+
         # scale
 
         return temp_X
