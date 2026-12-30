@@ -135,7 +135,7 @@ class Preprocessor:
         for feature, mean in self.means_.items():
             temp_X[feature] = (temp_X[feature] - mean) / self.standard_devs_[feature]
 
-        # a NumPy array has no column names, so save them before converting
+        # a NumPy array has no column names, so save them before converting.
         self.feature_names_out_ = temp_X.columns.to_list()
 
         return temp_X.to_numpy(dtype=float)
