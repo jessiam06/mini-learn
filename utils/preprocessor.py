@@ -1,4 +1,5 @@
 import pandas as pd
+import warnings
 
 class Preprocessor:
     def __init__(self):
@@ -106,9 +107,13 @@ class Preprocessor:
 
         # encode
         for category, labels in self.text_classes_.items():
+            if not all(temp_X[category].isin(self.text_classes_)):
+                warnings.warn(f"{category} contains values that were not seen during fit(). These will become zero")
+                
             for label in labels:
-                temp_X[label] = temp_X[category] == label
-                temp_X[label] = temp_X[label].astype(int)
+                name = f"{category}_{label}"
+                temp_X[name] = temp_X[category] == label   
+                temp_X[name] = temp_X[label].astype(int)
             temp_X = temp_X.drop(columns=category)
 
         # scale
@@ -117,7 +122,3 @@ class Preprocessor:
 
     def fit_transform(self,X):
         pass
-
-train = pd.DataFrame({"age": [20, 30, None, 70], "colour": ["red", "blue", "red", "blue"]})
-test = pd.DataFrame({"age": [None], "colour": [None]})
-print(Preprocessor().fit(train).transform(test))
