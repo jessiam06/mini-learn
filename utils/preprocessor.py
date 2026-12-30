@@ -107,16 +107,23 @@ class Preprocessor:
 
         # encode
         for category, labels in self.text_classes_.items():
-            if not all(temp_X[category].isin(self.text_classes_)):
-                warnings.warn(f"{category} contains values that were not seen during fit(). These will become zero")
+            unseen = temp_X[category][~temp_X[category].isin(labels)].unique()
+            if len(unseen) > 0:
+                warnings.warn(f"{category} contains values that were not seen during fit(): {unseen}. These will become zero")
                 
             for label in labels:
                 name = f"{category}_{label}"
                 temp_X[name] = temp_X[category] == label   
-                temp_X[name] = temp_X[label].astype(int)
+                temp_X[name] = temp_X[name].astype(int)
             temp_X = temp_X.drop(columns=category)
 
+
+        # TODO fix dummy variable thingy. all the created one hot fields for a single feature will add to 1. in the linear regression, we add a col of ones for the bias term
+        # thus, we have a redundant column, which breaks things. 
+
         # scale
+        for feature, mean in self.means_.items():
+            temp_X[feature] = (temp_X[feature] - mean) / self.standard_devs_[feature]
 
         return temp_X
 
