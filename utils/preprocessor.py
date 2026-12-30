@@ -11,7 +11,9 @@ class Preprocessor:
         self.text_classes_   = None
         self.redundant_cols_ = None
 
-        self.all_columns_     = None
+        # encoding changes the columns (colour goes in, colour_red and colour_blue come out), so we need two lists
+        self.kept_cols_         = None   # columns going in: the names from fit() that aren't redundant, in fit()'s order
+        self.feature_names_out_ = None   # columns coming out: feature_names_out_[i] is the name of column i in transform()'s array
 
     def is_numeric(self, col: pd.Series):
         return pd.api.types.is_integer_dtype(col) or pd.api.types.is_float_dtype(col)
@@ -24,7 +26,6 @@ class Preprocessor:
         self.standard_devs_ = {}
         self.text_classes_ = {}
         self.redundant_cols_ = []
-        self.all_columns_ = []
 
         # create temporary data set for calculations
         temp_X = X.copy()
@@ -87,7 +88,9 @@ class Preprocessor:
             for col_name in self.redundant_cols_:
                 stats.pop(col_name, None)
 
-        self.all_columns_ = temp_X.columns.to_list()
+        # remember which columns to keep, and their order, so transform() can always rebuild the same layout.
+        # this must come after all the redundancy checks, so that redundant_cols_ is complete
+        self.kept_cols_ = [name for name in X.columns if name not in self.redundant_cols_]
         
         return self
 
@@ -96,11 +99,12 @@ class Preprocessor:
         if self.means_ is None:
             raise RuntimeError("Model has not yet been fitted. Call fit() first")
 
-        # take a copy of the data
-        temp_X = X.copy()
-
-        # drop redundant columns
-        temp_X = temp_X.drop(columns= self.redundant_cols_)
+        # select only the columns we kept in fit(). this one line:
+        #   - drops redundant columns, and ignores extra columns fit() never saw, since neither are in kept_cols_
+        #   - puts the columns in fit()'s order, since pandas returns them in the order we list them
+        #   - raises a KeyError if a column we need is missing from X
+        # .copy() means the edits below happen on our own table, so the caller's X is left unchanged
+        temp_X = X[self.kept_cols_].copy()
 
         # fill missing values
         for col_name in self.medians_.keys():
@@ -130,6 +134,9 @@ class Preprocessor:
         # scale
         for feature, mean in self.means_.items():
             temp_X[feature] = (temp_X[feature] - mean) / self.standard_devs_[feature]
+
+        # a NumPy array has no column names, so save them before converting
+        self.feature_names_out_ = temp_X.columns.to_list()
 
         return temp_X.to_numpy(dtype=float)
 
